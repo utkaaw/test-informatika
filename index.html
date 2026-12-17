@@ -155,6 +155,18 @@
     text-transform: uppercase;
   }
 
+  .reset-notice {
+    margin: 0 0 16px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid #f0c2c2;
+    background: #fdeeee;
+    color: #992b2b;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.45;
+  }
+
   .start-card h1 {
     margin: 0 0 10px;
     font-size: clamp(30px, 4.2vw, 42px);
@@ -839,6 +851,7 @@
     <!-- Титульный экран -->
     <section class="start-screen" id="screenStart" aria-labelledby="startTitle">
       <div class="start-card">
+        <p class="reset-notice" id="resetNotice" hidden role="alert"></p>
         <span class="eyebrow">Дифференцированный зачёт</span>
         <h1 id="startTitle">Тест по информатике</h1>
         <p class="lead">Темы 1.1–2.2. Ответьте на 25 вопросов: сначала задания с выбором ответа, затем задания с кратким ответом.</p>
@@ -1205,6 +1218,28 @@
     } catch (e) {}
   }
 
+  function testInProgress() {
+    return !screenQuiz.hidden;
+  }
+
+  function resetTest(message) {
+    clearProgress();
+    state.group = "";
+    state.name = "";
+    state.current = 0;
+    state.answers = new Array(TOTAL).fill(null);
+    groupSelect.value = "";
+    nameInput.value = "";
+    finishModal.hidden = true;
+    updateStartState();
+    showScreen("start");
+    var notice = $("resetNotice");
+    if (notice) {
+      notice.textContent = message;
+      notice.hidden = false;
+    }
+  }
+
   function readPending() {
     try {
       var raw = localStorage.getItem(PENDING_KEY);
@@ -1329,6 +1364,9 @@
     state.name = nameInput.value.trim();
     state.current = 0;
     state.answers = new Array(TOTAL).fill(null);
+
+    var notice = $("resetNotice");
+    if (notice) notice.hidden = true;
 
     renderStudentChip();
     buildGrid();
@@ -1579,6 +1617,12 @@
   document.addEventListener("keydown", function (event) {
     if (event.key === "Escape" && !finishModal.hidden) {
       closeFinishModal();
+    }
+  });
+
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden && testInProgress()) {
+      resetTest("Тест сброшен: во время тестирования нельзя переключать вкладки, сворачивать браузер или переходить в другое приложение.");
     }
   });
 

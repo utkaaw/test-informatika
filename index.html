@@ -1223,6 +1223,19 @@
   }
 
   function resetTest(message) {
+    var reason = String(message || "").replace(/^Тест сброшен:\s*/i, "");
+    var violation = [
+      "Возможная попытка списывания: тест сброшен",
+      "ФИО: " + state.name,
+      "Группа: " + state.group,
+      "Причина: " + reason,
+      "Время: " + new Date().toLocaleString("ru-RU")
+    ].join("\n");
+
+    if (state.name && state.group) {
+      queueTelegram(violation);
+    }
+
     clearProgress();
     state.group = "";
     state.name = "";
@@ -1282,6 +1295,14 @@
       return true;
     }).finally(function () {
       if (timer) clearTimeout(timer);
+    });
+  }
+
+  function queueTelegram(text) {
+    return sendTelegram(text).catch(function () {
+      var pending = readPending();
+      pending.push(text);
+      writePending(pending);
     });
   }
 

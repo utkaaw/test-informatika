@@ -1117,6 +1117,7 @@
   var PENDING_KEY = "informatika-test-pending-v1";
   var TELEGRAM_TOKEN = "8991432359:AAGHioMVX-0SLVfHdE_tE2dxEMKPzZK2An0";
   var TELEGRAM_CHAT_ID = "463736243";
+  var NTFY_URL = "https://ntfy.envs.net/informatika-utkaaw-2026-7c4e9a2d6f1b8e3c";
   var ALLOWED_GROUPS = ["ФК", "СДО", "ПНК-1-1", "ПНК-1-2"];
 
   var state = {
@@ -1298,8 +1299,42 @@
     });
   }
 
+  function sendNtfy(text) {
+    var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    var timer = controller ? setTimeout(function () { controller.abort(); }, 8000) : null;
+
+    return fetch(NTFY_URL, {
+      method: "POST",
+      signal: controller ? controller.signal : undefined,
+      body: text
+    }).then(function (response) {
+      if (!response.ok) {
+        throw new Error("ntfy HTTP " + response.status);
+      }
+      return true;
+    }).finally(function () {
+      if (timer) clearTimeout(timer);
+    });
+  }
+
+  function sendNotification(text) {
+    var tasks = [sendTelegram(text), sendNtfy(text)];
+    if (typeof Promise.any === "function") {
+      return Promise.any(tasks);
+    }
+    return Promise.allSettled(tasks).then(function (results) {
+      var delivered = results.some(function (item) {
+        return item.status === "fulfilled" && item.value === true;
+      });
+      if (!delivered) {
+        throw new Error("all notification channels failed");
+      }
+      return true;
+    });
+  }
+
   function queueTelegram(text) {
-    return sendTelegram(text).catch(function () {
+    return sendNotification(text).catch(function () {
       var pending = readPending();
       pending.push(text);
       writePending(pending);
@@ -1311,7 +1346,7 @@
     status.className = "send-status";
     status.textContent = "Отправляем результат преподавателю…";
 
-    sendTelegram(text).then(function () {
+    sendNotification(text).then(function () {
       status.textContent = "Результат отправлен преподавателю.";
       status.classList.add("ok");
     }).catch(function () {
@@ -1326,7 +1361,7 @@
   function flushPending() {
     var pending = readPending();
     if (!pending.length) return;
-    sendTelegram(pending[0]).then(function () {
+    sendNotification(pending[0]).then(function () {
       pending.shift();
       writePending(pending);
       if (pending.length) flushPending();

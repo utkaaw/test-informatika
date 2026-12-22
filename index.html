@@ -1118,6 +1118,7 @@
   var TELEGRAM_TOKEN = "8991432359:AAGHioMVX-0SLVfHdE_tE2dxEMKPzZK2An0";
   var TELEGRAM_CHAT_ID = "463736243";
   var NTFY_URL = "https://ntfy.envs.net/informatika-utkaaw-2026-7c4e9a2d6f1b8e3c";
+  var BARK_KEY = "7qPWi9cttYrJFEGtEvopaF";
   var ALLOWED_GROUPS = ["ФК", "СДО", "ПНК-1-1", "ПНК-1-2"];
 
   var state = {
@@ -1317,8 +1318,27 @@
     });
   }
 
+  function sendBark(text) {
+    if (!BARK_KEY) {
+      return Promise.reject(new Error("Bark key is not set"));
+    }
+    var lines = String(text).split("\n");
+    var title = lines.shift() || "Уведомление";
+    var body = lines.join("\n") || title;
+    var url = "https://api.day.app/" + encodeURIComponent(BARK_KEY) + "/" +
+      encodeURIComponent(title) + "/" + encodeURIComponent(body) + "?group=informatika-test";
+
+    return fetch(url, {
+      method: "GET",
+      mode: "no-cors",
+      cache: "no-store"
+    }).then(function () {
+      return true;
+    });
+  }
+
   function sendNotification(text) {
-    var tasks = [sendTelegram(text), sendNtfy(text)];
+    var tasks = [sendTelegram(text), sendNtfy(text), sendBark(text)];
     if (typeof Promise.any === "function") {
       return Promise.any(tasks);
     }
